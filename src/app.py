@@ -38,6 +38,7 @@ app = FastAPI(
     version=settings.app_version,
     description="PR and ticket risk summarization for compliance review",
     lifespan=lifespan,
+    responses={400: {"description": "Malformed request or rejected unsafe input"}},
 )
 
 # Add CORS middleware
@@ -55,9 +56,13 @@ if settings.enable_cors:
 class PRPayload(BaseModel):
     """Pull request analysis payload."""
 
-    title: str = Field(..., min_length=1, max_length=500, description="PR title")
-    body: str = Field(..., max_length=10000, description="PR description/body")
-    diff: str = Field(..., max_length=100000, description="Git diff content")
+    title: str = Field(..., min_length=1, max_length=500, pattern=r"\S", description="PR title")
+    body: str = Field(
+        ..., min_length=1, max_length=10000, pattern=r"\S", description="PR description/body"
+    )
+    diff: str = Field(
+        ..., min_length=1, max_length=100000, pattern=r"\S", description="Git diff content"
+    )
 
     @field_validator("title")
     @classmethod
@@ -77,8 +82,12 @@ class PRPayload(BaseModel):
 class TicketPayload(BaseModel):
     """Ticket analysis payload."""
 
-    summary: str = Field(..., min_length=1, max_length=500, description="Ticket summary")
-    description: str = Field(..., max_length=10000, description="Ticket description")
+    summary: str = Field(
+        ..., min_length=1, max_length=500, pattern=r"\S", description="Ticket summary"
+    )
+    description: str = Field(
+        ..., min_length=1, max_length=10000, pattern=r"\S", description="Ticket description"
+    )
 
     @field_validator("summary")
     @classmethod
